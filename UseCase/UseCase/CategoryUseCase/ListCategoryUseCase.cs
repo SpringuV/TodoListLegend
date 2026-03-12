@@ -1,4 +1,5 @@
 ﻿using Application.UseCase.TodoUseCase;
+using Application.DTOs;
 using Core.Entities.Categories;
 using Core.Interfaces;
 using UseCase.Specifications;
@@ -25,20 +26,33 @@ namespace Application.UseCase.CategoryUseCase
         // → cache key mới không khớp cache cũ → tự động query DB lại.
         public static string GetVersionKey(string ownerId) => $"Category:List:Version:{ownerId}";
 
-        public async Task<List<Category>> ExecuteAsync(int skip, int take, string ownerId)
+        public async Task<PaginatedList<Category>> ExecuteAsync(int skip, int take, string ownerId)
         {
             // Lấy version hiện tại (mặc định 0 nếu chưa có)
             var version = await _cacheVersion.GetAsync(GetVersionKey(ownerId));
             var cacheKey = $"Category:List:{ownerId}:{skip}:{take}:v{version}";
+            var countCacheKey = $"Category:Count:{ownerId}:v{version}";
+
+            int totalCount;
+            var cachedCount = await _cacheVersion.GetAsync(countCacheKey);
+            if (cachedCount is null)
+            {
+                totalCount = await _repository.CountAsync(new CategoryCountByOwnerSpecification(ownerId));
+                await _cacheVersion.SetAsync(countCacheKey, totalCount, TimeSpan.FromMinutes(Constants.Constants.VALUE_LIST_MINUTES));
+            }
+            else
+            {
+                totalCount = cachedCount.Value;
+            }
 
             var cachedCategories = await _cache.GetAsync(cacheKey);
             if (cachedCategories != null)
-                return cachedCategories;
+                return new PaginatedList<Category>(cachedCategories, totalCount, (skip / take) + 1, take);
 
             var categoriesListSpec = new CategoryFilterTodoSpecification(skip, take, ownerId);
             var categories = await _repository.ListAsync(categoriesListSpec);
             await _cache.SetAsync(cacheKey, categories, TimeSpan.FromMinutes(Constants.Constants.VALUE_LIST_MINUTES));
-            return categories;
+            return new PaginatedList<Category>(categories, totalCount, (skip / take) + 1, take);
         }
     }
 }

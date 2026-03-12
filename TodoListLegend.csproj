@@ -32,5 +32,8 @@
     <None Remove="Core\**;Infrastructure\**;UseCase\**;fe-next-todo\**" />
     <EmbeddedResource Remove="Core\**;Infrastructure\**;UseCase\**;fe-next-todo\**" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include=".github\copilot-instructions.md" />
+  </ItemGroup>
 
 </Project>

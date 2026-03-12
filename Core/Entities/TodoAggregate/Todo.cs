@@ -1,6 +1,5 @@
 ﻿using Core.Interfaces;
 using Core.Entities.Categories;
-using Core.Exceptions;
 
 namespace Core.Entities.TodoAggregate
 {

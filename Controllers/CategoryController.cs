@@ -1,5 +1,7 @@
-﻿using Application.DTOs.Category;
+﻿using Application.DTOs;
+using Application.DTOs.Category;
 using Application.UseCase.CategoryUseCase;
+using Infrastructure.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -29,15 +31,30 @@ namespace TodoListLegend.Controllers
         [HttpGet]
         public async Task<IActionResult> GetCategories([FromQuery] int skip = 0, [FromQuery] int take = 10)
         {
-            var ownerId = User.Identity?.Name!;
+            if (skip < 0) skip = 0;
+            if (take <= 0) take = 10;
+
+            var ownerId = User.FindFirst("sub")?.Value ?? string.Empty;
             var categories = await _listCategoryUseCase.ExecuteAsync(skip, take, ownerId);
-            var response = categories.Select(c => new CategoryResponse(
+            var categoryItems = categories.Select(c => new CategoryResponse(
                 c.Id,
                 c.Name,
                 c.Description,
                 c.Items?.Count ?? 0
-            ));
-            return Ok(response);
+            )).ToList();
+
+            var pagedCategoryResponse = new PaginatedList<CategoryResponse>(
+                categoryItems,
+                categories.TotalCount,
+                categories.PageIndex,
+                categories.PageSize);
+
+            var result = new ApiResponse<PaginatedList<CategoryResponse>>
+            {
+                Data = pagedCategoryResponse,
+                Message = "Categories retrieved successfully"
+            };
+            return Ok(result);
         }
 
         /// <summary>
@@ -49,7 +66,7 @@ namespace TodoListLegend.Controllers
         {
             var ownerId = User.Identity?.Name!;
             var category = await _createCategoryUseCase.ExecuteAsync(ownerId, request.CategoryName, request.Description);
-            return CreatedAtAction(
+            return CreatedAtAction( // create at action sẽ trả về header location để client có thể lấy thông tin category vừa tạo
                 nameof(GetCategories),
                 new CategoryResponse(category.Id, category.Name, category.Description, 0));
         }
@@ -59,7 +76,7 @@ namespace TodoListLegend.Controllers
         /// Khi xóa category, tất cả Todo bên trong cũng bị xóa (cascade delete).
         /// </summary>
         [HttpDelete("{id:int}")]
-        [Authorize(Policy = "AdminOnly")]
+        [Authorize(Policy = Constants.POLICY_ADMIN_OR_USER)]
         public async Task<IActionResult> DeleteCategory(int id)
         {
             await _deleteCategoryUseCase.ExecuteAsync(id);
