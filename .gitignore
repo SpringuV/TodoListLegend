@@ -1,0 +1,22 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.slnx
+*.vscode/
+bin/
+obj/
+# Build output
+*.exe
+*.dll
+*.pdb
+*.cache
+*.log
+# NuGet
+*.nupkg
+# Others
+*.DS_Store
+*.idea/
+# Test results
+TestResults/
+fe-next-todo/

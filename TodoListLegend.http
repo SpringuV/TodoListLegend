@@ -1,0 +1,6 @@
+@TodoListLegend_HostAddress = http://localhost:5219
+
+GET {{TodoListLegend_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
