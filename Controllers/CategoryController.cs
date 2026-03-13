@@ -29,7 +29,7 @@ namespace TodoListLegend.Controllers
         /// Lấy danh sách category của user hiện tại (phân trang).
         /// </summary>
         [HttpGet]
-        public async Task<IActionResult> GetCategories([FromQuery] int skip = 0, [FromQuery] int take = 10)
+        public async Task<ActionResult<ApiResponse<PaginatedList<CategoryResponse>>>> GetCategories([FromQuery] int skip = 0, [FromQuery] int take = 10)
         {
             if (skip < 0) skip = 0;
             if (take <= 0) take = 10;
@@ -64,7 +64,7 @@ namespace TodoListLegend.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateCategory([FromBody] CreateCategoryRequest request)
         {
-            var ownerId = User.Identity?.Name!;
+            var ownerId = User.FindFirst("sub")?.Value ?? string.Empty;
             var category = await _createCategoryUseCase.ExecuteAsync(ownerId, request.CategoryName, request.Description);
             return CreatedAtAction( // create at action sẽ trả về header location để client có thể lấy thông tin category vừa tạo
                 nameof(GetCategories),

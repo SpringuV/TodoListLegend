@@ -11,7 +11,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="DTOs\TodoList\" />
     <Folder Include="Specifications\AuthSpecifications\" />
     <Folder Include="Validators\" />
   </ItemGroup>

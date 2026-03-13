@@ -10,7 +10,7 @@ namespace Application.Specifications.TodoItemSpecifications
     {
         public TodoItemByTodoIdSpec(int todoId)
         {
-            Query.Where(item => item.TodoListId == todoId);
+            Query.Where(item => item.TodoListId == todoId); // lấy ra tất cả TodoItem có TodoListId bằng todoId truyền vào
         }
     }
 }

@@ -20,8 +20,8 @@ namespace Application.UseCase.CategoryUseCase
 
         public async Task<Category> ExecuteAsync(string ownerId, string categoryName, string description)
         {
-            var todayVietNam = DateTime.UtcNow.TodayInVietName();
-            string cacheKey = $"Category:Count:User:{ownerId}:Day:{todayVietNam:dd-MM-yyyy}";
+            var (startUtc, endUtc, vietNamNow) = DateTime.UtcNow.GetVietNamDayRangeUtc();
+            string cacheKey = $"Category:Count:User:{ownerId}:Day:{vietNamNow:dd-MM-yyyy}";
 
             // count from cache
             // GetAsync trả về null khi key không tồn tại → dùng null check thay vì GetAsync + ExistsAsync
@@ -29,7 +29,7 @@ namespace Application.UseCase.CategoryUseCase
             int totalCountToday;
             if (cachedCount is null)
             {
-                var categoryCountDaySpec = new CategoryWithCheckCreatePerdaySpecifications(ownerId, todayVietNam);
+                var categoryCountDaySpec = new CategoryWithCheckCreatePerdaySpecifications(ownerId, startUtc, endUtc);
                 totalCountToday = await _repository.CountAsync(categoryCountDaySpec);
                 await _cache.SetAsync(cacheKey, totalCountToday,
                     TimeSpan.FromDays(Constants.Constants.VALUE_COUNT_PERDAY_CREATE_TODO_DAY));

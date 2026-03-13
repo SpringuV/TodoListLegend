@@ -29,8 +29,9 @@ namespace UseCase.Specifications
     {
         public TodoWithCheckExisting(int categoryId, string nameTodoList)
         {
+            var normalizedName = nameTodoList.ToLower();
             Query.Where(t =>
-                t.CategoryId == categoryId && t.Name.Equals(nameTodoList, StringComparison.OrdinalIgnoreCase));
+                t.CategoryId == categoryId && t.Name.ToLower() == normalizedName);
         }
     }
 }

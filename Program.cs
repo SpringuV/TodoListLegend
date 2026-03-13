@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using TodoListLegend.Configuration;
+using TodoListLegend.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.AddConsole();
@@ -57,6 +58,8 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+app.UseMiddleware<GlobalExceptionMiddleware>();
 
 // Seed database
 using (var scope = app.Services.CreateScope()) // Tạo một scope DI mới để lấy các service cần thiết (DbContext, UserManager, RoleManager).

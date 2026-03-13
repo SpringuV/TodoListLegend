@@ -8,6 +8,9 @@ namespace Infrastructure
 {
     public static class Dependencies
     {
+        // nơi cấu hình Dependency Injection (DI) cho các service infrastructure,
+        // chủ yếu là đăng ký DbContext cho Entity Framework Core
+        // Mục đích: Tách biệt cấu hình DI ra khỏi Program.cs, giúp code gọn và dễ maintain.
         public static void ConfigureServices(IConfiguration configuration, IServiceCollection serviceCollection)
         {
             bool useOnlyInMemoryDatabase = false;

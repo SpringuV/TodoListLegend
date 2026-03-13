@@ -4,6 +4,7 @@ using Core.Interfaces;
 using Domain;
 using Domain.Interfaces;
 using Infrastructure.Cache;
+using Infrastructure.Data;
 using Infrastructure.Logging;
 using Infrastructure.Repositories;
 using Infrastructure.Services;
@@ -21,11 +22,25 @@ namespace TodoListLegend.Configuration
 
             // Đăng ký Logger
             services.AddScoped(typeof(IAppLogger<>), typeof(LoggingAdapter<>));
+            services.AddScoped<IUnitOfWork, EfUnitOfWork>();
 
             // Đăng ký Cache
-            services.AddMemoryCache();
-            // nếu sau dùng redis thì chỉ cần thay đổi ở đây mà không ảnh hưởng đến các phần khác của code
-            services.AddScoped(typeof(ICache<>), typeof(MemoryCacheAdapter<>));
+            var redisConnectionString = configuration["Redis:ConnectionString"];
+            if (!string.IsNullOrWhiteSpace(redisConnectionString))
+            {
+                services.AddStackExchangeRedisCache(options =>
+                {
+                    options.Configuration = redisConnectionString;
+                    options.InstanceName = "TodoListLegend:"; // instance name để phân biệt với các ứng dụng khác nếu cùng dùng Redis
+                });
+                services.AddSingleton(typeof(ICache<>), typeof(RedisCacheAdapter<>));
+            }
+            else
+            {
+                services.AddMemoryCache();
+                // nếu sau dùng redis thì chỉ cần thay đổi ở đây mà không ảnh hưởng đến các phần khác của code
+                services.AddSingleton(typeof(ICache<>), typeof(MemoryCacheAdapter<>));
+            }
 
             // Đăng ký UriComposer với CatalogSettings từ cấu hình
             var catalogSettings = configuration.Get<CatalogSettings>() ?? new CatalogSettings();

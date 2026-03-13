@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using Ardalis.Specification;
+﻿using Ardalis.Specification;
 using Core.Entities.Categories;
 
 namespace UseCase.Specifications

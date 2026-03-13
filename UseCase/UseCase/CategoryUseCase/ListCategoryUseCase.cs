@@ -29,11 +29,13 @@ namespace Application.UseCase.CategoryUseCase
         public async Task<PaginatedList<Category>> ExecuteAsync(int skip, int take, string ownerId)
         {
             // Lấy version hiện tại (mặc định 0 nếu chưa có)
-            var version = await _cacheVersion.GetAsync(GetVersionKey(ownerId));
+            var version = await _cacheVersion.GetAsync(GetVersionKey(ownerId)); // example ver: 3
             var cacheKey = $"Category:List:{ownerId}:{skip}:{take}:v{version}";
             var countCacheKey = $"Category:Count:{ownerId}:v{version}";
 
-            int totalCount;
+            int totalCount; // totalCount có thể được cache riêng vì nó không phụ thuộc vào skip/take,
+                            // chỉ phụ thuộc vào ownerId và version.
+                            // Điều này giúp giảm số lượng cache key cần quản lý và tăng hiệu quả cache.
             var cachedCount = await _cacheVersion.GetAsync(countCacheKey);
             if (cachedCount is null)
             {

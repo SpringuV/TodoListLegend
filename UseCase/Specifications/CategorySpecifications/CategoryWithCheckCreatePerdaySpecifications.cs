@@ -8,9 +8,9 @@ namespace Application.Specifications
 {
     public class CategoryWithCheckCreatePerdaySpecifications: Specification<Category>
     {
-        public CategoryWithCheckCreatePerdaySpecifications(string ownerId, DateTime dateTime)
+        public CategoryWithCheckCreatePerdaySpecifications(string ownerId, DateTime startUtc, DateTime endUtc)
         {
-            Query.Where(c => c.OwnerId == ownerId && c.CreatedAt.Date == dateTime.Date);
+            Query.Where(c => c.OwnerId == ownerId && c.CreatedAt >= startUtc && c.CreatedAt < endUtc);
         }
     }
 }

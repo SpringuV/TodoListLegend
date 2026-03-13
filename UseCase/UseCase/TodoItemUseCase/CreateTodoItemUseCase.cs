@@ -14,14 +14,19 @@ namespace Application.UseCase.TodoItemUseCase
     public class CreateTodoItemUseCase : BaseUseCase<TodoItem>
     {
         private readonly IRepository<Todo> _todoRepository;
-
+        private readonly ICache<int?> _cacheVersion; // int? → null = chưa có version
+        private readonly IUnitOfWork _unitOfWork;
         public CreateTodoItemUseCase(
             IRepository<TodoItem> repository, 
             IAppLogger<TodoItem> logger,
-            IRepository<Todo> todoRepository) 
+            IRepository<Todo> todoRepository,
+            ICache<int?> cacheVersion,
+            IUnitOfWork unitOfWork) 
             : base(repository, logger)
-        {
+        {   
+            _cacheVersion = cacheVersion;
             _todoRepository = todoRepository;
+            _unitOfWork = unitOfWork;
         }
 
         /// <summary>
@@ -50,9 +55,16 @@ namespace Application.UseCase.TodoItemUseCase
             }
 
             // 3. Tạo mới và save (không load 100k items vào RAM)
-            var todoItem = new TodoItem(todoId, title, description, isCompleted);
-            await _repository.AddAsync(todoItem);
+            var todoItem = await _unitOfWork.ExecuteInTransactionAsync(async () =>
+            {
+                var newTodoItem = new TodoItem(todoId, title, description, isCompleted);
+                await _repository.AddAsync(newTodoItem);
+                return newTodoItem;
+            });
 
+            // thêm version key vào
+            var versionKey = ListTodoItemUseCase.GetVersionTodoListKey(todoId);
+            await _cacheVersion.SetAsync(versionKey, (await _cacheVersion.GetAsync(versionKey) ?? 0) + 1);
             _logger.LogInformation($"Created TodoItem '{title}' in Todo {todoId}.");
             return todoItem;
         }

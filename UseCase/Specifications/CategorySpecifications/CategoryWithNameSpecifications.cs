@@ -7,7 +7,8 @@ namespace Application.Specifications
     {
         public CategoryWithNameSpecifications(string ownerId, string name)
         {
-            Query.Where(c => c.OwnerId == ownerId && c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            var normalizedName = name.ToLower();
+            Query.Where(c => c.OwnerId == ownerId && c.Name.ToLower() == normalizedName);
         }
     }
 }

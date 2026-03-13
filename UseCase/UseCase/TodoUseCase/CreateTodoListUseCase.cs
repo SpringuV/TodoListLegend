@@ -7,19 +7,25 @@ using Core.Exceptions;
 using UseCase.Specifications;
 
 namespace Application.UseCase.TodoUseCase;
-public class CreateTodoUseCase : BaseUseCase<Todo>
+public class CreateTodoListUseCase : BaseUseCase<Todo>
 {
     private readonly ICache<int> _cache;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public CreateTodoUseCase(IRepository<Todo> repository, IAppLogger<Todo> logger, ICache<int> cache) : base(repository, logger)
+    public CreateTodoListUseCase(
+        IRepository<Todo> repository,
+        IAppLogger<Todo> logger,
+        ICache<int> cache,
+        IUnitOfWork unitOfWork) : base(repository, logger)
     {
         _cache = cache;
+        _unitOfWork = unitOfWork;
     }
 
-    public async Task<Todo> ExecuteAsync(int categoryId, string nameTodoList, string description)
+    public async Task<Todo> ExecuteAsync(int categoryId, string nameTodoList)
     {
-        var todayVietNam = DateTime.UtcNow.TodayInVietName();
-        string cacheKey = $"Todo:Count:{categoryId}:Day:{todayVietNam:dd-MM-yyyy}";
+        var (startUtc, endUtc, vietNamNow) = DateTime.UtcNow.GetVietNamDayRangeUtc();
+        string cacheKey = $"Todo:Count:{categoryId}:Day:{vietNamNow:dd-MM-yyyy}";
 
         // 1. Lấy số lượng todo trong ngày từ cache, nếu chưa có thì query DB
         var cachedCount = await _cache.GetAsync(cacheKey);
@@ -27,7 +33,7 @@ public class CreateTodoUseCase : BaseUseCase<Todo>
         // check count and exist cache key, if not exist then query database and set cache
         if (cachedCount == 0 && !await _cache.ExistsAsync(cacheKey))
         {
-            var todoCountSpec = new TodoWithCheckCreatePerdaySpecifications(categoryId, todayVietNam);
+            var todoCountSpec = new TodoWithCheckCreatePerdaySpecifications(categoryId, startUtc, endUtc);
             totalCountToday = await _repository.CountAsync(todoCountSpec);
             await _cache.SetAsync(cacheKey, totalCountToday, TimeSpan.FromDays(Constants.Constants.VALUE_COUNT_PERDAY_CREATE_TODO_DAY));
         }
@@ -54,9 +60,13 @@ public class CreateTodoUseCase : BaseUseCase<Todo>
                 $"TodoName already exist with Name: {nameTodoList}, please choose another Name");
         }
 
-        // 4. Tạo mới
-        todoEntity = new Todo(categoryId, nameTodoList);
-        await _repository.AddAsync(todoEntity);
+        // 4. Tạo mới (transaction)
+        todoEntity = await _unitOfWork.ExecuteInTransactionAsync(async () =>
+        {
+            var newTodo = new Todo(categoryId, nameTodoList);
+            await _repository.AddAsync(newTodo);
+            return newTodo;
+        });
 
         // 5. Cập nhật lại cache (tăng lên 1)
         await _cache.SetAsync(cacheKey, totalCountToday + 1, TimeSpan.FromDays(Constants.Constants.VALUE_COUNT_PERDAY_CREATE_TODO_DAY));
